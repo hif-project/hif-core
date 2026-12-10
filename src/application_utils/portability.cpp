@@ -48,7 +48,7 @@ auto hif_mkdir(const char *path, int mode) -> int
 #if (defined _WIN32)
     return _mkdir(path);
 #else
-    return mkdir(path, static_cast<__mode_t>(mode));
+    return mkdir(path, static_cast<mode_t>(mode));
 #endif
 }
 

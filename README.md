@@ -18,17 +18,28 @@ complete list of repositories and tools.
 ## Requirements
 
 - Linux (only supported/tested platform)
-- CMake ≥ 3.1, a C++17 compiler (GCC or Clang)
+- CMake ≥ 3.20, a C++17 compiler (GCC or Clang)
 - Poco libraries (Foundation, Util, XML)
-- (Optional) Doxygen for documentation
+- (Optional) Doxygen for documentation (also needs git and network access, to download the theme)
 - (Optional) clang-tidy for static analysis
+
+On Ubuntu/Debian:
+
+```sh
+# Option 1: required packages only
+sudo apt install build-essential cmake libpoco-dev
+
+# Option 2: everything, including documentation and static analysis
+sudo apt install build-essential cmake libpoco-dev git doxygen clang-tidy
+```
 
 ## Building
 
+All commands below are run from the repository root.
+
 ```sh
-mkdir build && cd build
-cmake ..
-make
+cmake -B build
+cmake --build build --parallel
 ```
 
 ### Options
@@ -37,13 +48,13 @@ make
 - `WARNINGS_AS_ERRORS` (default: OFF): Treat all warnings as errors.
 
 ```sh
-cmake -DSTRICT_WARNINGS=ON -DWARNINGS_AS_ERRORS=ON ..
+cmake -B build -DSTRICT_WARNINGS=ON -DWARNINGS_AS_ERRORS=ON
 ```
 
 ### Installing
 
 ```sh
-make install
+sudo cmake --install build
 ```
 
 (Default install prefix is `/usr/local`. Downstream repos in this toolchain don't require an install — they locate a sibling `hif-core` checkout/build directly, see their own READMEs.)
@@ -56,17 +67,28 @@ ctest --test-dir build --output-on-failure
 
 ## Code analysis
 
+The clang-tidy targets exist only if `clang-tidy` is installed. If you install it after configuring, run `cmake -B build` again.
+
 ```sh
-make hif_clang_tidy       # report
-make hif_clang_tidy_fix   # apply automatic fixes
+cmake --build build --target hif_clang_tidy       # report
+cmake --build build --target hif_clang_tidy_fix   # apply automatic fixes
 ```
+
+The report covers every source and header, one file at a time, so it takes several minutes. To save it, or to check a single file:
+
+```sh
+cmake --build build --target hif_clang_tidy > build/tidy-report.txt 2>&1
+clang-tidy -p build src/BListHost.cpp
+```
+
+`hif_clang_tidy_fix` rewrites the sources, even where there are compiler errors: commit your work first and review the diff afterwards.
 
 ## Documentation
 
 If Doxygen is available:
 
 ```sh
-make hif_documentation
+cmake --build build --target hif_documentation
 ```
 
 ## License

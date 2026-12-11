@@ -8,6 +8,7 @@
 #pragma once
 
 #include "hif/classes/classes.hpp"
+#include "hif/semantics/HIFSemantics.hpp"
 
 namespace hif
 {

@@ -8,6 +8,7 @@
 #pragma once
 
 #include "hif/application_utils/portability.hpp"
+#include "hif/hifEnums.hpp"
 
 namespace hif
 {

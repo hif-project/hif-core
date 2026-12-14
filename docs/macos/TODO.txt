@@ -1,0 +1,60 @@
+COSE CHE NON FUNZIONANO / DA VERIFICARE - HIF su macOS
+(tutto verificato su develop, AppleClang 21, CMake 4.5.1, build Debug)
+
+TUTTI I REPO (frontend, backend, muffin)
+[ ] make <repo>_clang_tidy non funziona (DA CHIEDERE AL PROF)
+    "No compilation database found ... Running without flags."
+    I CMakeLists.txt non generano compile_commands.json (manca CMAKE_EXPORT_COMPILE_COMMANDS),
+    quindi clang-tidy non trova gli include: errori "file not found" (frontend 36,
+    backend 85, muffin 13). Non sono errori del codice, che compila e passa i test.
+    Possibile fix: set(CMAKE_EXPORT_COMPILE_COMMANDS ON) nel CMakeLists.txt,
+    oppure cmake -DCMAKE_EXPORT_COMPILE_COMMANDS=ON .. da riga di comando.
+
+HIF-CORE
+[ ] Build con WARNINGS_AS_ERRORS=ON fallisce
+    6 errori -Wnonnull: std::string = nullptr in analyzeProcesses.cpp:328-330,
+    fixTemplateParameters.cpp:184, mergeTrees.cpp:480; nullptr a factory.library(...)
+    in SystemCSemantics_methods.cpp:1515
+[ ] make hif_clang_tidy termina con Error 2
+    3 header senza #include: operatorUtils.hpp, transformConstant.hpp, getInstantiatedType.hpp
+[ ] ~30 possibili bug segnalati da clang-tidy, da verificare
+    Use after free (BListHost.cpp, PrintXmlVisitor.cpp), puntatori null, 2 strcpy
+[ ] Doxygen: ~260 warning
+    Blocchi \code non chiusi (HifNodeRef.hpp:19, MapVisitor.hpp:80-103),
+    ~130 commenti senza membro corrispondente
+[ ] sprintf deprecato su macOS (FileStructure.cpp, NodeVisitor.cpp) - solo warning
+[ ] simplifyExpression.cpp:2447 "Unable to simplify expression." (solo build Debug)
+    Scatta su data[sel*DW +: DW] con sel di $clog2(N) bit (logikbench basic/mux.v).
+    Il controllo sta dentro #ifndef NDEBUG: in Release non esiste e il file passa.
+
+HIF-FRONTEND
+[ ] detectClockSignal() (FixDescription_2.cpp:140,145,158) fa return nullptr per std::string
+    Comportamento indefinito; possibile fix: return {}.
+[ ] verilog2hif va in crash su examples/mux.v
+    mux.v e' una UDP (primitive ... endprimitive): "udp_port_list ... is not supported",
+    poi "Assertion failed" in verilog_support.cpp:219.
+    Limite del parser (non del Mac); dovrebbe dare un errore pulito invece del crash.
+[ ] Altri warning (non bloccanti): conflitti Bison (vhdl.yxx 10 S/R + 86 R/R,
+    verilog.yxx 20 S/R + 2 R/R), Flex "rule cannot be matched" in vhdl.lex:409,
+    4 -Wsign-conversion nel lexer generato (vhdlLexer.cpp).
+    verilog2hif stampa il percorso relativo del file scritto, vhdl2hif quello assoluto.
+
+HIF-BACKEND
+[ ] Test user_task fallisce (46/47) - problema del TEST, non del codice
+    tests/user_task_test.cmake conta "task doit;" con REGEX MATCHALL + list(LENGTH):
+    il ";" finale crea un elemento vuoto. CMake 3.x lo ignora (1), CMake 4.x lo conta (2).
+    Possibile fix: regex "task doit" senza ";".
+
+HIF-MUFFIN
+[ ] Piccolezze (non bloccanti): il README di examples/and2 mostra (0)/(1) ma il Verilog
+    generato usa (1'b0)/(1'b1); faults.json non termina con "a capo".
+
+HIF-REGRESSION (su main: non ha develop)
+[ ] 5 design XPASS (for_loop_integer #80, named_block_disable #85, if_generate #86,
+    v2vhdl_shift_amount #94, v2vhdl_parameter_generic #93): bug corretti su develop,
+    togliere expected_failure (forse lo fa gia' il branch fix/retire-expected-failures).
+[ ] report.py: riga TOTAL con Total=103 invece di 116; "XPASS at None".
+[ ] --work-dir dentro il repo crea centinaia di file non ignorati da git:
+    usare una cartella fuori dal repo (es. --work-dir ../regression-work).
+[ ] Benchmark esterno logikbench/basic/mux.v: CRASH con build Debug (vedi HIF-CORE,
+    simplifyExpression.cpp:2447). Per confrontarsi con la CI compilare in Release.

@@ -17,7 +17,7 @@ complete list of repositories and tools.
 
 ## Requirements
 
-- Linux (only supported/tested platform)
+- Linux (primary platform, tested in CI); macOS also works, see [Building on macOS](#building-on-macos)
 - CMake ≥ 3.20, a C++17 compiler (GCC or Clang)
 - Poco libraries (Foundation, Util, XML)
 - (Optional) Doxygen for documentation (also needs git and network access, to download the theme)
@@ -90,6 +90,43 @@ If Doxygen is available:
 ```sh
 cmake --build build --target hif_documentation
 ```
+
+## Building on macOS
+
+Tested on Apple Silicon with AppleClang (Xcode Command Line Tools) and Homebrew. The steps are the same as on Linux, with these differences.
+
+Install the dependencies with Homebrew:
+
+```sh
+# Option 1: required packages only
+brew install cmake poco
+
+# Option 2: everything, including documentation and static analysis
+brew install cmake poco doxygen graphviz llvm
+```
+
+macOS has no `clang-tidy`: it comes with Homebrew's `llvm`, which is not put on the `PATH`. Append it to the end of the `PATH`, so that AppleClang stays the compiler, before running `cmake -B build`, otherwise the clang-tidy targets are not created:
+
+```sh
+export PATH="$PATH:$(brew --prefix llvm)/bin"
+clang-tidy --version   # should print the Homebrew LLVM version
+```
+
+The `export` lasts only for the current terminal; add the same line to `~/.zshrc` to keep it.
+
+Then build and test as above:
+
+```sh
+cmake -B build
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+Notes:
+
+- The library is built as `build/libhif.dylib` (not `libhif.so`).
+- `sprintf is deprecated` warnings come from Apple's SDK and do not stop the build.
+- To install without `sudo`, choose a prefix in your home directory: `cmake --install build --prefix ~/hif-install`. Downstream repos do not need it.
 
 ## License
 
